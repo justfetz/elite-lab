@@ -1,0 +1,78 @@
+{
+  "about": "Free, openly licensed texts for the study tutor. `python study_books.py fetch` downloads each into books/free/<name>/ (gitignored, never committed). `verified` is the date a link was last checked, or false if it has not been checked.",
+  "sources": [
+    {
+      "name": "powershell-about",
+      "title": "PowerShell about_* topics (PowerShell 7.6)",
+      "home": "https://github.com/MicrosoftDocs/PowerShell-Docs",
+      "license": "CC-BY-4.0 (docs), Microsoft Corporation",
+      "kind": "github",
+      "repo": "MicrosoftDocs/PowerShell-Docs",
+      "ref": "main",
+      "path": "reference/7.6/Microsoft.PowerShell.Core/About",
+      "include": "about_*.md",
+      "verified": "2026-11-29"
+    },
+    {
+      "name": "owasp-llm-top10-2025",
+      "title": "OWASP Top 10 for LLM Applications 2025",
+      "home": "https://github.com/OWASP/www-project-top-10-for-large-language-model-applications",
+      "license": "CC-BY-SA-4.0, OWASP Foundation",
+      "kind": "github",
+      "repo": "OWASP/www-project-top-10-for-large-language-model-applications",
+      "ref": "main",
+      "path": "2_0_vulns",
+      "include": "LLM*.md",
+      "verified": "2026-11-29"
+    },
+    {
+      "name": "owasp-agentic-top10-2026",
+      "title": "OWASP Top 10 for Agentic Applications 2026",
+      "home": "https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications/",
+      "license": "CC-BY-SA-4.0, OWASP GenAI Security Project",
+      "kind": "url",
+      "files": [
+        {"file": "OWASP-Top-10-for-Agentic-Applications-2026.pdf",
+         "url": "https://genai.owasp.org/download/52117/"}
+      ],
+      "verified": "2026-11-29"
+    },
+    {
+      "name": "nist-sp-800-82r3",
+      "title": "NIST SP 800-82 Rev. 3, Guide to Operational Technology (OT) Security",
+      "home": "https://csrc.nist.gov/pubs/sp/800/82/r3/final",
+      "license": "US Government work, not subject to copyright in the United States",
+      "kind": "url",
+      "files": [
+        {"file": "NIST.SP.800-82r3.pdf",
+         "url": "https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-82r3.pdf"}
+      ],
+      "verified": "2026-11-29"
+    },
+    {
+      "name": "nist-ai-100-1",
+      "title": "NIST AI 100-1, AI Risk Management Framework 1.0",
+      "home": "https://www.nist.gov/itl/ai-risk-management-framework",
+      "license": "US Government work, not subject to copyright in the United States",
+      "kind": "url",
+      "files": [
+        {"file": "NIST.AI.100-1.pdf",
+         "url": "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf"}
+      ],
+      "verified": false
+    },
+    {
+      "name": "ostep-security",
+      "title": "OSTEP (Operating Systems: Three Easy Pieces), the security chapters",
+      "home": "https://pages.cs.wisc.edu/~remzi/OSTEP/",
+      "license": "Free to read online from the authors; a personal copy, never redistributed",
+      "kind": "url",
+      "files": [
+        {"file": "security-intro.pdf", "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/security-intro.pdf"},
+        {"file": "security-authentication.pdf", "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/security-authentication.pdf"},
+        {"file": "security-access.pdf", "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/security-access.pdf"}
+      ],
+      "verified": false
+    }
+  ]
+}

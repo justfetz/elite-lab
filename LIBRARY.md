@@ -18,43 +18,37 @@ model explain them, grounded in the text and citing `[book p.N]`).
 
 ## Part 1 — What to put on the shelf
 
-A layered reading list that matches the course. **[FREE]** marks ones you can download
-legally and free, right now. The rest are classics worth owning.
+A small shelf of current books beats a big shelf of old ones: the tutor hands the model only
+the top six passages, so every book on the shelf competes for those six slots. The shelf
+leans Windows on purpose (that's where the course and the PowerShell module live), with one
+operating-systems anchor for the Linux side.
 
-### Free & open — grab these today
-- **OSTEP — Operating Systems: Three Easy Pieces** — [FREE] `ostep.org`. The clearest OS book written.
-- **OWASP Web Security Testing Guide** — [FREE] `owasp.org`. The web-testing bible.
-- **NIST SP 800-series** — [FREE] `csrc.nist.gov`. The actual standards defenders are held to.
-- **MITRE ATT&CK** — [FREE] `attack.mitre.org`. The shared language for attacker behavior.
-- **RFCs** — [FREE] `ietf.org`. How the protocols *actually* work, from the source.
+### Free & open — `python study_books.py fetch` downloads these
+`free_sources.json` names each one with its home page and license; `fetch` puts them in
+`books/free/<name>/` (gitignored like the rest of `books/`).
+- **PowerShell `about_*` topics** (PowerShell 7.6) — Microsoft's own reference, CC-BY-4.0.
+- **OWASP Top 10 for LLM Applications 2025** — CC-BY-SA-4.0.
+- **OWASP Top 10 for Agentic Applications 2026** — CC-BY-SA-4.0.
+- **NIST SP 800-82 Rev. 3** — security for operational technology (plants and control systems).
+- **NIST AI 100-1** — the AI Risk Management Framework.
+- **OSTEP**, the security chapters — free to read from the authors.
 
-### Foundations (how systems really work)
-- **Windows Internals, Part 1 & 2** — Russinovich et al. *(you have these)*
-- **Computer Systems: A Programmer's Perspective** — Bryant & O'Hallaron.
+### Worth owning
+- **Windows Security Internals** — James Forshaw (2024). The core book.
+- **Windows Internals, 7th ed., Part 1 & 2** — Russinovich et al.
+- **Learn PowerShell Scripting in a Month of Lunches, 2nd ed.** — Petty, Jones, Hicks (2024):
+  manifests, Pester and signing, the same ground as the PowerShell module.
+- **Threat Modeling: Designing for Security** — Adam Shostack.
+- **Practical Threat Detection Engineering** — Roberts, Hazelwood (2023).
+- **Attacking Network Protocols** — James Forshaw. Protocol analysis, despite the title.
+- **Blue Team Field Manual** and **The Art of Software Security Assessment**.
 
-### The wire (networking & packets)
-- **Computer Networking: A Top-Down Approach** — Kurose & Ross.
-- **TCP/IP Illustrated, Vol. 1** — W. Richard Stevens.
-- **Practical Packet Analysis** — Chris Sanders.
+### Parked, not indexed
+Put a book in `books/_parked/` to keep it on disk but out of the index: any folder whose name
+starts with `_` or `.` is skipped. Dated, Python 2 or attack-first books go there; elite-lab
+stays defensive.
 
-### The app (web)
-- **The Web Application Hacker's Handbook** — Stuttard & Pinto.
-- **Real-World Bug Hunting** — Peter Yaworski. *(you have this)*
-
-### Scripting it yourself (offense + defense in Python)
-- **Violent Python** — TJ O'Connor. *(you found this)*
-- **Black Hat Python** / **Gray Hat Python** — Justin Seitz. *(you have these)*
-
-### Below the surface (binary & reversing)
-- **Hacking: The Art of Exploitation** — Jon Erickson. The one that makes it click.
-- **Practical Malware Analysis** — Sikorski & Honig.
-
-### The blue side (detection & defense)
-- **The Practice of Network Security Monitoring** — Richard Bejtlich.
-- **Serious Cryptography** — Jean-Philippe Aumasson.
-
-You don't need all of these. Start with the free ones plus the two or three you already own,
-index them, and grow the shelf as you go.
+Only index books you legally own, or the free texts above.
 
 ---
 
@@ -97,6 +91,31 @@ python study_books.py index          # or:  elite study index
 It prints how many pages it indexed. Think of this exactly like a database index: you pay
 the cost once, and every question afterward is a fast lookup. **Re-run `index` whenever you
 add or change a book** — otherwise the new one won't be searchable.
+
+Fetch the free texts, then index again:
+
+```powershell
+python study_books.py fetch           # or:  elite study fetch      (--refresh to download again)
+python study_books.py index
+```
+
+### Measure the shelf, don't guess
+
+`tutor_eval.json` holds questions with a known home: which book should answer each one.
+`eval` runs them and reports, per tag, how often the right passage lands in the top six, how
+often it comes first, and what share of the returned passages come from the right book:
+
+```powershell
+python study_books.py eval            # or:  elite study eval       (--json for the detail)
+```
+
+Run it before and after any change to the shelf or the search settings, and keep the change
+only if the numbers say so. The first time we did, on 2026-11-29, parking seventeen dated
+books barely moved the core questions (passages from the right book went from 73% to 75%;
+first place from 7 of 10 to 6 of 10): the real competition was between the two Windows books,
+which both stayed. Adding the PowerShell docs then pulled "job objects" toward PowerShell's
+own background jobs, the same word with a different meaning. Each surprise like that is a new
+question for the set.
 
 ---
 
