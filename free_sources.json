@@ -89,7 +89,7 @@
           "url": "https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.100-1.pdf"
         }
       ],
-      "verified": false
+      "verified": "2026-11-29"
     },
     {
       "name": "ostep-security",
@@ -111,7 +111,7 @@
           "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/security-access.pdf"
         }
       ],
-      "verified": false
+      "verified": "2026-11-29"
     }
   ]
 }
