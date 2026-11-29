@@ -36,6 +36,7 @@ def test_every_free_source_is_complete_and_https():
         assert s["home"].startswith("https://")
         if s["kind"] == "github":
             assert s["repo"].count("/") == 1 and s["path"] and s.get("include")
+            assert isinstance(s["include"], (str, list))
         else:
             assert s["kind"] == "url" and s["files"]
             for f in s["files"]:
@@ -94,6 +95,13 @@ def test_fetch_retries_a_source_that_was_cut_off(tmp_path):
                    "https://raw/a": b"# full"})
     assert sb.fetch(opener=net, sources=[GH], books=tmp_path)["ps"] == "1 file(s)"
     assert (half / "about_Signing.md").read_text() == "# full"
+
+
+def test_include_may_list_several_patterns(tmp_path):
+    src = {**GH, "include": ["about_Signing.md", "README.md"]}
+    net = FakeNet({"https://api.github.com/repos/o/r/contents/About?ref=main": _listing(),
+                   "https://raw/a": b"a", "https://raw/r": b"r"})
+    assert sb.fetch(opener=net, sources=[src], books=tmp_path)["ps"] == "2 file(s)"
 
 
 def test_fetch_refuses_an_html_page_saved_as_pdf_and_keeps_going(tmp_path):

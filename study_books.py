@@ -264,9 +264,12 @@ def _github_files(src, opener):
     api = (f"https://api.github.com/repos/{src['repo']}/contents/{src['path']}"
            f"?ref={src.get('ref', 'main')}")
     entries = json.loads(_get(api, opener))
-    pattern = src.get("include", "*")
+    patterns = src.get("include", "*")
+    if isinstance(patterns, str):
+        patterns = [patterns]
     return [(e["name"], e["download_url"]) for e in entries
-            if e.get("type") == "file" and fnmatch.fnmatch(e["name"], pattern)]
+            if e.get("type") == "file"
+            and any(fnmatch.fnmatch(e["name"], p) for p in patterns)]
 
 
 def fetch(refresh=False, opener=urllib.request.urlopen, sources=None, books=None):
