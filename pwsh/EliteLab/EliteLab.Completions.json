@@ -247,19 +247,35 @@
           ],
           "help": "show the help for this command and exit",
           "takes_value": false
+        },
+        {
+          "flags": [
+            "--refresh"
+          ],
+          "help": "fetch: download again",
+          "takes_value": false
+        },
+        {
+          "flags": [
+            "--json"
+          ],
+          "help": "eval: print the full result as JSON",
+          "takes_value": false
         }
       ],
       "positionals": [
         {
           "name": "study_action",
-          "help": "ask / summarize / lesson / search your indexed books, or (re)index",
+          "help": "ask / summarize / lesson / search your indexed books, (re)index, fetch the free texts, or eval retrieval",
           "nargs": 1,
           "choices": [
             "ask",
             "summarize",
             "lesson",
             "search",
-            "index"
+            "index",
+            "fetch",
+            "eval"
           ]
         },
         {

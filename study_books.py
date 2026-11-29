@@ -17,6 +17,8 @@ Commands:
     python study_books.py ask     "how does an access check work?"
     python study_books.py summarize "the object manager"
     python study_books.py lesson  "processes and threads"
+    python study_books.py fetch   [--refresh]         download the free texts in free_sources.json
+    python study_books.py eval    [--json]            score retrieval on tutor_eval.json
 
 LLM backends (auto-detected, in this order):
     - Anthropic API   : set ANTHROPIC_API_KEY  (pip install anthropic)
@@ -25,8 +27,15 @@ LLM backends (auto-detected, in this order):
 
 Setup:
     pip install pypdf scikit-learn
-    # put PDFs/notes you own in ./books/
+    # put PDFs/notes you own in ./books/ (subfolders are fine)
+    # a folder whose name starts with _ or . is skipped, so books/_parked/ holds books
+    # you keep but don't want in the index
+
+Environment:
+    ELITE_BOOKS  another books folder (default ./books)
+    ELITE_INDEX  another index file (default ./.book_index.pkl)
 """
+import fnmatch
 import json
 import logging
 import os
@@ -37,9 +46,27 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-BOOKS = ROOT / "books"
-INDEX = ROOT / ".book_index.pkl"
+BOOKS = Path(os.environ.get("ELITE_BOOKS") or ROOT / "books")
+INDEX = Path(os.environ.get("ELITE_INDEX") or ROOT / ".book_index.pkl")
+SOURCES = ROOT / "free_sources.json"
+EVAL = ROOT / "tutor_eval.json"
 TOPK = 6
+EXTS = {".pdf", ".txt", ".md", ".docx", ".pptx", ".html", ".htm", ".epub"}
+
+
+def book_files(root=None):
+    """Every indexable file under the books folder, in a stable order.
+
+    Subfolders are walked, so fetched texts in books/free/<name>/ are indexed. Any folder
+    or file whose name starts with "_" or "." is skipped: books/_parked/ keeps a book on
+    disk without letting it compete for the top passages."""
+    root = Path(root or BOOKS)
+    for f in sorted(root.rglob("*")):
+        rel = f.relative_to(root)
+        if any(part.startswith(("_", ".")) for part in rel.parts):
+            continue
+        if f.is_file() and f.suffix.lower() in EXTS:
+            yield f
 
 
 # ---------- indexing & retrieval (always local) ----------
@@ -82,14 +109,12 @@ def build():
     if not BOOKS.is_dir() or not any(BOOKS.iterdir()):
         sys.exit("Put books you own (.pdf/.txt/.md) in ./books/ first.")
     chunks, meta = [], []
-    exts = {".pdf", ".txt", ".md", ".docx", ".pptx", ".html", ".htm", ".epub"}
-    for f in sorted(BOOKS.iterdir()):
-        if f.suffix.lower() not in exts:
-            continue
+    for f in book_files():
+        name = f.relative_to(BOOKS).as_posix()   # top-level books keep their plain name
         for label, text in _read_file(f):
             if len((text or "").strip()) > 40:
                 chunks.append(text)
-                meta.append((f.name, label))
+                meta.append((name, label))
     if not chunks:
         sys.exit("No extractable text found in ./books/.")
     vec = TfidfVectorizer(stop_words="english")
@@ -204,10 +229,148 @@ def cmd_search(q):
     _show_passages(retrieve(q))
 
 
+# ---------- fetch: the free texts named in free_sources.json ----------
+def load_sources(path=None):
+    """The free-text manifest. Every entry says where it comes from and its license."""
+    return json.loads(Path(path or SOURCES).read_text(encoding="utf-8"))["sources"]
+
+
+def _get(url, opener):
+    req = urllib.request.Request(url, headers={"User-Agent": "elite-lab-study-books"})
+    with opener(req, timeout=120) as resp:
+        return resp.read()
+
+
+def _safe_name(name):
+    """A plain file name: no folders, no '..', nothing hidden."""
+    base = Path(name.replace("\\", "/")).name
+    if not base or base.startswith(".") or base in {"..", "."}:
+        raise ValueError(f"unsafe file name: {name!r}")
+    return base
+
+
+def _save(dest, name, data):
+    name = _safe_name(name)
+    if name.lower().endswith(".pdf") and not data.startswith(b"%PDF"):
+        raise ValueError(f"{name}: the server did not send a PDF (got an HTML page?)")
+    tmp = dest / (name + ".part")
+    tmp.write_bytes(data)
+    tmp.replace(dest / name)
+    return name
+
+
+def _github_files(src, opener):
+    """(name, raw url) for each file in one folder of a public GitHub repo."""
+    api = (f"https://api.github.com/repos/{src['repo']}/contents/{src['path']}"
+           f"?ref={src.get('ref', 'main')}")
+    entries = json.loads(_get(api, opener))
+    patterns = src.get("include", "*")
+    if isinstance(patterns, str):
+        patterns = [patterns]
+    return [(e["name"], e["download_url"]) for e in entries
+            if e.get("type") == "file"
+            and any(fnmatch.fnmatch(e["name"], p) for p in patterns)]
+
+
+def fetch(refresh=False, opener=urllib.request.urlopen, sources=None, books=None):
+    """Download each free source into books/free/<name>/. Returns {name: status}.
+
+    A source that finished before is skipped unless refresh=True; one cut off part way is
+    downloaded again. One failed source is reported and the rest still run."""
+    books = Path(books or BOOKS)
+    report = {}
+    for src in sources if sources is not None else load_sources():
+        dest = books / "free" / _safe_name(src["name"])
+        # _SOURCE.txt is written last, so a download cut off half way is retried.
+        # Like every name starting with _, it is never indexed.
+        if (dest / "_SOURCE.txt").exists() and not refresh:
+            report[src["name"]] = "already here (fetch --refresh to download again)"
+            continue
+        dest.mkdir(parents=True, exist_ok=True)
+        try:
+            if src["kind"] == "github":
+                files = _github_files(src, opener)
+            elif src["kind"] == "url":
+                files = [(f["file"], f["url"]) for f in src["files"]]
+            else:
+                raise ValueError(f"unknown kind {src['kind']!r}")
+            saved = [_save(dest, name, _get(url, opener)) for name, url in files]
+            (dest / "_SOURCE.txt").write_text(
+                f"{src['title']}\n{src['home']}\nLicense: {src['license']}\n"
+                f"Files: {len(saved)}\n", encoding="utf-8")
+            report[src["name"]] = f"{len(saved)} file(s)"
+        except Exception as e:   # keep going: one dead link must not stop the shelf
+            report[src["name"]] = f"FAILED: {e}"
+    return report
+
+
+def cmd_fetch(refresh=False):
+    for name, status in fetch(refresh=refresh).items():
+        print(f"  {name:28} {status}")
+    print("\nNow re-index:  python study_books.py index")
+
+
+# ---------- eval: does retrieval find the right book? ----------
+def _matches(hit, expect):
+    if expect["source"].lower() not in hit["book"].lower():
+        return False
+    words = [w.lower() for w in expect.get("contains", [])]
+    return not words or any(w in hit["text"].lower() for w in words)
+
+
+def score_question(hits, expect):
+    """rank: 1-based position of the first right passage, or None.
+    on_target: how many of the returned passages come from the expected source."""
+    rank = next((i for i, h in enumerate(hits, 1) if _matches(h, expect)), None)
+    on_target = sum(expect["source"].lower() in h["book"].lower() for h in hits)
+    return {"rank": rank, "on_target": on_target, "returned": len(hits)}
+
+
+def run_eval(questions, retrieve_fn=None, k=TOPK):
+    retrieve_fn = retrieve_fn or retrieve
+    rows = []
+    for q in questions:
+        hits = retrieve_fn(q["q"], k)
+        row = {"id": q["id"], "tag": q.get("tag", "core"), "q": q["q"],
+               **score_question(hits, q["expect"]),
+               "top": [h["book"] for h in hits]}
+        rows.append(row)
+    summary = {}
+    for tag in sorted({r["tag"] for r in rows}):
+        rs = [r for r in rows if r["tag"] == tag]
+        summary[tag] = {
+            "questions": len(rs),
+            "hit_at_k": sum(r["rank"] is not None for r in rs),
+            "first_place": sum(r["rank"] == 1 for r in rs),
+            "on_target_share": round(sum(r["on_target"] for r in rs)
+                                     / max(1, sum(r["returned"] for r in rs)), 3),
+        }
+    return {"k": k, "summary": summary, "rows": rows}
+
+
+def cmd_eval(as_json=False):
+    spec = json.loads(EVAL.read_text(encoding="utf-8"))
+    result = run_eval(spec["questions"], k=spec.get("k", TOPK))
+    if as_json:
+        print(json.dumps(result, indent=2))
+        return
+    for r in result["rows"]:
+        mark = f"#{r['rank']}" if r["rank"] else "miss"
+        print(f"  {mark:>4}  {r['on_target']}/{r['returned']} on target  [{r['tag']}] {r['id']}")
+    for tag, s in result["summary"].items():
+        print(f"\n{tag}: right passage in the top {result['k']} for {s['hit_at_k']}/"
+              f"{s['questions']}, first place {s['first_place']}, "
+              f"passages from the right source {s['on_target_share']:.0%}")
+
+
 if __name__ == "__main__":
     cmds = {"index": lambda a: build(), "search": cmd_search, "ask": cmd_ask,
             "summarize": cmd_summarize, "lesson": cmd_lesson}
-    if len(sys.argv) >= 2 and sys.argv[1] in cmds:
+    if len(sys.argv) >= 2 and sys.argv[1] == "fetch":
+        cmd_fetch(refresh="--refresh" in sys.argv[2:])
+    elif len(sys.argv) >= 2 and sys.argv[1] == "eval":
+        cmd_eval(as_json="--json" in sys.argv[2:])
+    elif len(sys.argv) >= 2 and sys.argv[1] in cmds:
         if sys.argv[1] == "index":
             build()
         elif len(sys.argv) >= 3:

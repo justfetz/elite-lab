@@ -93,9 +93,13 @@ def build_parser(modules):
 
     # study: your own books (local RAG via study_books.py)
     stp = sub.add_parser("study", help='your own books: elite study ask "..." (see LIBRARY.md)')
-    stp.add_argument("study_action", choices=["ask", "summarize", "lesson", "search", "index"],
-                     help="ask / summarize / lesson / search your indexed books, or (re)index")
+    stp.add_argument("study_action", choices=["ask", "summarize", "lesson", "search", "index",
+                                                    "fetch", "eval"],
+                     help="ask / summarize / lesson / search your indexed books, (re)index, "
+                          "fetch the free texts, or eval retrieval")
     stp.add_argument("text", nargs="*", help="the question or topic")
+    stp.add_argument("--refresh", action="store_true", help="fetch: download again")
+    stp.add_argument("--json", action="store_true", help="eval: print the full result as JSON")
 
     # status / help: the home screen - where am I, what's next, what's available
     sub.add_parser("status", help="home screen: your progress, next move, and what's available")
