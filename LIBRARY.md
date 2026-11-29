@@ -29,6 +29,8 @@ operating-systems anchor for the Linux side.
 - **PowerShell `about_*` topics** (PowerShell 7.6) — Microsoft's own reference, CC-BY-4.0.
 - **OWASP Top 10 for LLM Applications 2025** — CC-BY-SA-4.0.
 - **OWASP Top 10 for Agentic Applications 2026** — CC-BY-SA-4.0.
+- **OWASP Cheat Sheet Series**, a defensive selection — AI agent security, prompt injection,
+  logging, secrets, authorization and injection defense. CC-BY-SA-4.0.
 - **NIST SP 800-82 Rev. 3** — security for operational technology (plants and control systems).
 - **NIST AI 100-1** — the AI Risk Management Framework.
 - **OSTEP**, the security chapters — free to read from the authors.
